@@ -1,23 +1,22 @@
+.env
+.env.*
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+build/
+dist/
+*.egg-info/
+*.sqlite3*
 
-# secrets
-.env
-
-# downloaded dataset (re-create with the download command in README.md)
-data/
-
-# private planning notes
-think/
-
-# source for the README diagram (the rendered PNGs in docs/images/ are tracked)
-diagrams_src/
-
-# local dataset explorer page (rebuild: uv run python dataset_explorer/build.py)
-dataset_explorer/
-
-# raw Jev responses and request cache (large; reports and scores stay tracked)
-outputs/jev_raw/
-outputs/cache/
+/data/
+/.repo-notes/
+/think/
+/dashboard/
+/docs/
+/outputs/
+/salt_collusion_explorer/
+/dataset_explorer/
+/village_explorer/
+/diagrams_src/
+/tests/

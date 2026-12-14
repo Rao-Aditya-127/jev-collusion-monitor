@@ -1,1 +1,1 @@
-"""Jev monitors for multi-agent collusion."""
+"""Jevmon research monitor."""
