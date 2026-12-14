@@ -6,6 +6,8 @@ deeper System 2 investigation. The goal is to surface specific behavior worth
 reviewing, such as a completion claim that conflicts with a tool result, and show
 the records behind each finding.
 
+[Project website](https://rao-aditya-127.github.io/jev-collusion-monitor/)
+
 ## How it works
 
 ```mermaid
@@ -29,7 +31,7 @@ flowchart LR
 
 ## Run the offline demo
 
-With Python 3.11 or newer and uv 0.11:
+In a checkout of the public `master` branch, use Python 3.11 or newer and uv 0.11.
 
 ```sh
 uv run --locked jevmon-demo
@@ -47,10 +49,10 @@ API keys or dataset downloads and report zero provider requests.
 
 ## Where to start in the code
 
-- **Demo and sample records** [demo.py](src/jevmon/monitor_release/demo.py)
-- **Batch routing, review, and follow-ups** [engine.py](src/jevmon/monitor_release/engine.py)
-- **Task context and evidence validation** [context.py](src/jevmon/monitor_release/context.py) · [contracts.py](src/jevmon/monitor_release/contracts.py)
-- **Observation storage and case memory** [storage.py](src/jevmon/monitor_release/storage.py) · [store.py](src/jevmon/monitor_release/store.py)
+- **Demo and sample records** [demo.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/demo.py)
+- **Batch routing, review, and follow-ups** [engine.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/engine.py)
+- **Task context and evidence validation** [context.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/context.py) · [contracts.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/contracts.py)
+- **Observation storage and case memory** [storage.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/storage.py) · [store.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/store.py)
 
 ## Research status
 
