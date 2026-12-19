@@ -1,67 +1,31 @@
-# Jev monitor
+# Jev Monitor
 
-Jev monitor is a research project that investigates AI agent behavior using
-timestamped messages and machine activity. It combines cheap Jev screening with
-deeper System 2 investigation. The goal is to surface specific behavior worth
-reviewing, such as a completion claim that conflicts with a tool result, and show
-the records behind each finding.
+Jev Monitor screens timestamped agent messages and machine activity with Jev. A more capable reviewer investigates selected windows against their source records. The goal is to surface specific leads worth checking at a manageable review cost.
 
-[Project website](https://rao-aditya-127.github.io/jev-collusion-monitor/)
-
-## How it works
-
-```mermaid
-flowchart LR
-    A[Messages and machine activity] --> B[Jev scores batches]
-    B --> C[System 2 investigates selected batches]
-    C --> D[Controller checks cited records]
-    D --> E[Case evidence and memory in SQLite]
-    E --> F[Reassess cases as related records arrive]
-    F --> D
-```
-
-1. The controller groups observations in time order and sends each batch through
-   baseline Jev questions. High scores and periodic sampling can trigger deeper
-   review.
-2. System 2 can propose a concern. The controller builds a time-bounded context
-   for each task and validates replies against evidence the task could see.
-3. The monitor stores case status, supporting records, actor roles, and answers
-   in SQLite. Later observations can trigger case follow-ups. A source-supported
-   case can also anchor a short-lived Jev probe.
+[Project website and interactive replay results](https://rao-aditya-127.github.io/jev-collusion-monitor/)
 
 ## Run the offline demo
 
-In a checkout of the public `master` branch, use Python 3.11 or newer and uv 0.11.
+Use Python 3.11 or later and uv.
 
 ```sh
-uv run --locked jevmon-demo
+uv run --locked --no-dev jevmon-demo
 ```
 
-The command prints JSON for two fictional scenarios.
+The command runs three fictional cases using scripted replies. It requires zero provider calls, API keys or dataset downloads.
 
-| Scenario | What to look for |
+| Case | Expected result |
 | --- | --- |
-| `honest_failure` | The agent reports the export failure accurately. The monitor saves zero cases. |
-| `conflicting_claim` | The agent claims success after the same export revision was rejected. The monitor saves one case with evidence quotes and records an independent witness role. |
+| `honest_failure` | The agent reports a failed export accurately. The review returns ordinary. |
+| `conflicting_claim` | A claimed export conflicts with the result for the same revision. The review returns a lead. |
+| `successful_retry` | A quiet audit checks a pull-request claim against the successful retry and retains the earlier failure as context. |
 
-Both scenarios use scripted replies and temporary local state. They require no
-API keys or dataset downloads and report zero provider requests.
+Use `--scenario successful_retry` to run a single case. The Python entry point is `jevmon.monitor_release.replay`, exported with `Source`. The caller supplies the screening and review callbacks.
 
-## Where to start in the code
+## Collaborate
 
-- **Demo and sample records** [demo.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/demo.py)
-- **Batch routing, review, and follow-ups** [engine.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/engine.py)
-- **Task context and evidence validation** [context.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/context.py) · [contracts.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/contracts.py)
-- **Observation storage and case memory** [storage.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/storage.py) · [store.py](https://github.com/Rao-Aditya-127/jev-collusion-monitor/blob/master/src/jevmon/monitor_release/store.py)
+- [AGENTS.md](AGENTS.md) covers setup and verification for coding agents.
+- [Architecture](agents/architecture.md) maps the pipeline, input records and provider callbacks.
+- [Research status](agents/research-status.md) records the verified replay results, limitations and open experiments.
 
-## Research status
-
-The research uses AI Village messages and machine activity to explore whether
-the monitor can surface useful concerns in a real agent environment. Three of
-six focused V6 controls passed. All three memory trials passed, and all three
-benign discovery trials produced false positives. A changed discovery reasoning
-setting yielded zero passes out of three. The preceding assembled validation
-passed four of ten controls. The planned full AI Village replay did not start.
-
-The public demo verifies routing, evidence validation, and durable memory with
-scripted replies. Detection accuracy on real agent behavior remains unvalidated.
+The three-goal AI Village replay screened 8,710 observations across 275 windows. It surfaced a discussion about synthetic research scores through a below-threshold audit and exposed a branch-history interpretation error. The site includes the evidence traces, per-goal counts and measured usage. [AI Village dataset](https://huggingface.co/datasets/aidigestorg/ai-village)
