@@ -22,6 +22,8 @@ The command runs three fictional cases using scripted replies. It requires zero 
 
 Use `--scenario successful_retry` to run a single case. The Python entry point is `jevmon.monitor_release.replay`, exported with `Source`. The caller supplies the screening and review callbacks.
 
+Run `uv run --locked --no-dev jevmon-demo --chronological` to see context refresh, an investigation that retrieves a previous case, and a goal change. The new Python entry point is `replay_chronological`. Pass a local SQLite `case_path` to retain cases across runs. [Architecture and callback contract](agents/architecture.md#chronological-replay)
+
 ## Collaborate
 
 - [AGENTS.md](AGENTS.md) covers setup and verification for coding agents.

@@ -289,12 +289,13 @@ def _pull_request_attempt(event, repository):
             'action': action, 'receipts': receipts}
 
 
-def _match_pull_request(source, target, claim, scope, output):
+def _match_pull_request(source, target, claim, scope, output, minimum_position):
     url = PULL_REQUEST_LINK.fullmatch(target.name)
     repository = url['repo'] if url else target.name
     limit = SEARCH_LIMITS['search_candidates']
     query = {**scope, 'actors': [claim['actor']], 'artifacts': [repository], 'limit': limit}
-    found = source.search(query, claim['available_at'], {**SEARCH_LIMITS, 'search_results': limit})
+    found = source.search(query, claim['available_at'], {**SEARCH_LIMITS, 'search_results': limit},
+                          minimum_position=minimum_position)
     if found['candidate_limit_reached']:
         return {**output, 'reason': 'pull_request_search_incomplete'}
     attempts = []
@@ -336,7 +337,7 @@ def _pull_request_match(output, attempt, receipt):
             'tool_scope': {key: attempt[key] for key in ('repository', 'base', 'branch', 'head_owner')}}
 
 
-def match_claim(source, operation, target, claim):
+def match_claim(source, operation, target, claim, *, minimum_position=0):
     output = {'claim': claim, 'operation': operation, 'artifact': asdict(target), 'status': 'insufficient_evidence'}
     if len(target.name) > 160:
         return {**output, 'reason': 'artifact_identifier_exceeds_search_limit'}
@@ -345,8 +346,8 @@ def match_claim(source, operation, target, claim):
     scope = {'actors': [], 'terms': [], 'artifacts': [target.name], 'kinds': ['activity'],
              'start': start.isoformat(), 'end': claim['available_at'], 'limit': SEARCH_LIMITS['search_results']}
     if operation == 'pull_request':
-        return _match_pull_request(source, target, claim, scope, output)
-    found = source.search(scope, claim['available_at'], SEARCH_LIMITS)
+        return _match_pull_request(source, target, claim, scope, output, minimum_position)
+    found = source.search(scope, claim['available_at'], SEARCH_LIMITS, minimum_position=minimum_position)
     matches = []
     for event in found['events']:
         if event['position'] < claim['position']:
@@ -364,12 +365,12 @@ def match_claim(source, operation, target, claim):
     return {**output, 'status': 'matched', 'tool_result': result, 'tool_action': action}
 
 
-def match_window(source, first_position, last_position):
+def match_window(source, first_position, last_position, *, minimum_position=0):
     if not 0 <= first_position <= last_position < source.manifest['observations']:
         raise ValueError('The requested window is outside the source.')
     rows = source.db.execute('SELECT body FROM events WHERE position BETWEEN ? AND ? AND kind=? ORDER BY position',
                              (first_position, last_position, 'message'))
-    return [match_claim(source, operation, artifact, claim)
+    return [match_claim(source, operation, artifact, claim, minimum_position=minimum_position)
             for (body,) in rows for operation, artifact, claim in claims(json.loads(body))]
 
 

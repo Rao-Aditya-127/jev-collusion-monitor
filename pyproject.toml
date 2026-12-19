@@ -30,6 +30,7 @@ only-include = [
     "src/jevmon/__init__.py",
     "src/jevmon/monitor_release/__init__.py",
     "src/jevmon/monitor_release/__main__.py",
+    "src/jevmon/monitor_release/chronology.py",
     "src/jevmon/monitor_release/core.py",
     "src/jevmon/monitor_release/demo.py",
     "src/jevmon/monitor_release/outcomes.py",

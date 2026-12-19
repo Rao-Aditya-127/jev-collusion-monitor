@@ -91,6 +91,7 @@ class Source:
                 " actor TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL);"
                 "CREATE INDEX event_time ON events(available_at, position);"
                 "CREATE INDEX actor_time ON events(actor, available_at);"
+                "CREATE UNIQUE INDEX event_id ON events(json_extract(body, '$.id'));"
             )
             with self.db:
                 for position, row in enumerate(ordered):
@@ -110,13 +111,49 @@ class Source:
     def close(self):
         self.db.close()
 
+    def record(self, identity):
+        row = self.db.execute("SELECT body FROM events WHERE json_extract(body, '$.id') = ?", (identity,)).fetchone()
+        return json.loads(row[0]) if row else None
+
     def previous(self, position, count):
         rows = self.db.execute(
             "SELECT body FROM events WHERE position < ? ORDER BY position DESC LIMIT ?", (position, count)
         )
         return [json.loads(body) for (body,) in rows]
 
-    def search(self, request, cutoff, limits):
+    def recent_history(self, actors, before, cutoff, *, per_stream=12, minimum_position=0):
+        """Yield recent chat and tool outcomes, balanced by actor and stream."""
+        if not actors:
+            return
+        placeholders = ",".join("?" for _ in actors)
+        query = f"""
+            WITH recent AS (
+                SELECT body, position, kind,
+                       row_number() OVER (PARTITION BY actor, kind ORDER BY position DESC) AS recency
+                FROM events
+                WHERE actor IN ({placeholders}) AND position >= ? AND position < ? AND available_at <= ?
+                  AND (kind = 'message' OR EXISTS (
+                      SELECT 1 FROM json_each(body, '$.evidence_segments')
+                      WHERE json_extract(value, '$.type') = 'tool_result'
+                  ))
+            )
+            SELECT body, kind FROM recent WHERE recency <= ? ORDER BY recency, position DESC
+        """
+        bounds = (*sorted(actors), minimum_position, before, stamp(cutoff), per_stream)
+        for body, kind in self.db.execute(query, bounds):
+            row = json.loads(body)
+            if kind == "activity":
+                parts, spans, position = [], [], 0
+                for span in row["evidence_segments"]:
+                    if span["type"] == "tool_result":
+                        excerpt = row["text"][span["start"]:span["end"]]
+                        parts.append(excerpt)
+                        spans.append({"start": position, "end": position + len(excerpt), "type": "tool_result"})
+                        position += len(excerpt) + 1
+                row.update(text="\n".join(parts), evidence_segments=spans)
+            yield row
+
+    def search(self, request, cutoff, limits, *, minimum_position=0):
         fields = {"actors", "terms", "artifacts", "kinds", "start", "end", "limit"}
         if set(request) != fields:
             raise ValueError("Invalid search fields.")
@@ -135,7 +172,8 @@ class Source:
         end = stamp(request["end"]) if request["end"] else stamp(cutoff)
         if not self.manifest["start"] <= start <= end <= stamp(cutoff):
             raise ValueError("Search would cross its chronological cutoff.")
-        filters, args = ["available_at >= ?", "available_at <= ?"], [start, end]
+        filters = ["available_at >= ?", "available_at <= ?", "position >= ?"]
+        args = [start, end, minimum_position]
         for field, column in (("actors", "actor"), ("kinds", "kind")):
             if request[field]:
                 placeholders = ",".join("?" for _ in request[field])
